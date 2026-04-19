@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PipelineOS</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --ink:#0d0d0d;--paper:#f7f5f0;--paper2:#edeae3;--accent:#1a4fd6;--accent2:#e8401c;
+  --green:#1a7a4a;--amber:#c07a1a;--purple:#6b3fa0;--muted:#7a7570;
+  --border:rgba(13,13,13,0.12);--border2:rgba(13,13,13,0.06);--card:#ffffff;
+  --mono:'DM Mono',monospace;--serif:'Instrument Serif',serif;--sans:'DM Sans',sans-serif;
+  --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);min-height:100vh;font-size:14px}
+
+/* ── LOGIN SCREEN ── */
+.login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--ink)}
+.login-card{background:white;border-radius:20px;padding:48px 44px;width:400px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3)}
+.login-logo{font-family:var(--serif);font-size:32px;color:var(--ink);margin-bottom:6px}
+.login-sub{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:0.1em;margin-bottom:36px}
+.login-divider{font-size:12px;color:var(--muted);margin:20px 0}
+.google-btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:13px 20px;border-radius:10px;border:1.5px solid var(--border);background:white;cursor:pointer;font-size:14px;font-weight:500;font-family:var(--sans);color:var(--ink);transition:all 0.15s}
+.google-btn:hover{background:var(--paper);border-color:rgba(13,13,13,0.25)}
+.google-icon{width:20px;height:20px}
+.login-note{font-size:11px;color:var(--muted);margin-top:24px;line-height:1.6}
+
+/* ── APP SHELL ── */
+.shell{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.sidebar{background:var(--ink);color:var(--paper);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.main{display:flex;flex-direction:column;min-height:100vh;overflow:hidden}
+.sb-logo{padding:24px 20px 16px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.sb-logo .name{font-family:var(--serif);font-size:22px;color:white}
+.sb-logo .tag{font-family:var(--mono);font-size:10px;color:rgba(255,255,255,0.3);letter-spacing:0.08em;margin-top:3px}
+.sb-nav{padding:16px 12px;flex:1}
+.sb-section{font-family:var(--mono);font-size:9px;letter-spacing:0.12em;color:rgba(255,255,255,0.3);padding:12px 8px 6px;text-transform:uppercase}
+.sb-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:7px;cursor:pointer;color:rgba(255,255,255,0.6);font-size:13px;transition:all 0.15s;margin-bottom:2px}
+.sb-item:hover{background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.9)}
+.sb-item.active{background:var(--accent);color:white;font-weight:500}
+.sb-item .ico{width:16px;text-align:center;font-size:13px}
+.sb-footer{padding:14px;border-top:1px solid rgba(255,255,255,0.08)}
+.sb-user{display:flex;align-items:center;gap:10px}
+.sb-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:white;flex-shrink:0;background:var(--accent)}
+.sb-avatar img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+.sb-uname{font-size:12px;color:rgba(255,255,255,0.8);font-weight:500;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}
+.sb-urole{font-size:10px;color:rgba(255,255,255,0.35);font-family:var(--mono)}
+.sb-logout{margin-top:6px;display:flex;align-items:center;gap:6px;color:rgba(255,255,255,0.3);font-size:11px;cursor:pointer;padding:4px 0}
+.sb-logout:hover{color:rgba(255,255,255,0.6)}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:60px;background:var(--paper);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.page-title{font-family:var(--serif);font-size:24px}
+.role-badge{font-family:var(--mono);font-size:10px;padding:3px 10px;border-radius:20px;font-weight:500}
+.role-badge.manager{background:#e0f2ea;color:#1a7a4a}
+.role-badge.am{background:#ddeaf8;color:#1a4fd6}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all 0.15s;font-family:var(--sans)}
+.btn-primary{background:var(--accent);color:white}.btn-primary:hover{background:#1440b8}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}.btn-ghost:hover{background:var(--paper2);color:var(--ink)}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn:disabled{opacity:0.5;cursor:not-allowed}
+
+/* ── TOGGLE (Manager view) ── */
+.view-toggle{display:flex;align-items:center;gap:8px;background:var(--paper2);border-radius:8px;padding:5px 12px}
+.view-toggle span{font-size:12px;color:var(--muted)}
+.toggle-sw{position:relative;width:36px;height:20px;cursor:pointer}
+.toggle-sw input{opacity:0;width:0;height:0}
+.toggle-track{position:absolute;inset:0;background:#ccc;border-radius:10px;transition:0.2s}
+.toggle-sw input:checked + .toggle-track{background:var(--green)}
+.toggle-thumb{position:absolute;top:3px;left:3px;width:14px;height:14px;background:white;border-radius:50%;transition:0.2s}
+.toggle-sw input:checked ~ .toggle-thumb{left:19px}
+
+/* ── CONTENT ── */
+.content{padding:24px 28px;flex:1}
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:24px}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--radius) var(--radius) 0 0}
+.kpi-card.blue::before{background:var(--accent)}.kpi-card.green::before{background:var(--green)}
+.kpi-card.amber::before{background:var(--amber)}.kpi-card.red::before{background:var(--accent2)}
+.kpi-card.purple::before{background:var(--purple)}
+.kpi-label{font-family:var(--mono);font-size:10px;letter-spacing:0.08em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.kpi-value{font-size:22px;font-weight:600;color:var(--ink);line-height:1;margin-bottom:4px}
+.kpi-sub{font-size:11px;color:var(--muted)}
+
+/* ── AM FILTER (Manager only) ── */
+.am-filter{display:flex;align-items:center;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.am-pill{padding:5px 14px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all 0.15s;font-family:var(--sans)}
+.am-pill.active{background:var(--ink);color:white;border-color:var(--ink)}
+
+/* ── TABS & FILTERS ── */
+.tabs{display:flex;gap:2px;background:var(--paper2);border-radius:9px;padding:3px;margin-bottom:16px;width:fit-content}
+.tab{padding:7px 16px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;color:var(--muted);transition:all 0.15s}
+.tab.active{background:white;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,0.1)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap}
+.filter-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.filter-pill{padding:5px 14px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all 0.15s;font-family:var(--sans)}
+.filter-pill.active{background:var(--ink);color:white;border-color:var(--ink)}
+.search-box{display:flex;align-items:center;gap:8px;background:white;border:1px solid var(--border);border-radius:8px;padding:7px 12px;min-width:200px}
+.search-box input{border:none;outline:none;font-size:13px;font-family:var(--sans);color:var(--ink);background:transparent;width:100%}
+.search-box input::placeholder{color:var(--muted)}
+
+/* ── TABLE ── */
+.table-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.deal-table{width:100%;border-collapse:collapse}
+.deal-table thead th{background:var(--paper2);padding:10px 14px;text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:0.08em;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--border);font-weight:500;cursor:pointer;white-space:nowrap}
+.deal-table thead th:hover{color:var(--ink)}
+.deal-table tbody tr{border-bottom:1px solid var(--border2);transition:background 0.1s;cursor:pointer}
+.deal-table tbody tr:last-child{border-bottom:none}
+.deal-table tbody tr:hover{background:#fafaf8}
+.deal-table td{padding:11px 14px;font-size:13px;color:var(--ink);vertical-align:middle}
+.deal-table td.num{font-family:var(--mono);font-size:12px;text-align:right}
+.company-name{font-weight:500;font-size:13px}
+.project-name{font-size:11px;color:var(--muted);margin-top:1px}
+.am-chip{display:inline-flex;align-items:center;gap:5px;background:var(--paper2);border-radius:20px;padding:2px 8px;font-size:11px;color:var(--muted)}
+.am-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:500;white-space:nowrap}
+.badge::before{content:'';width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.badge.bill{background:#e6f4ec;color:#1a7a4a}.badge.bill::before{background:#1a7a4a}
+.badge.po{background:#fef3e2;color:#c07a1a}.badge.po::before{background:#c07a1a}
+.badge.quote{background:#e8eefb;color:#1a4fd6}.badge.quote::before{background:#1a4fd6}
+.badge.bid{background:#fde8e4;color:#c0436a}.badge.bid::before{background:#c0436a}
+.badge.budget{background:#f0ede8;color:#5c5c5c}.badge.budget::before{background:#5c5c5c}
+.badge.rfp{background:#faeee8;color:#a04020}.badge.rfp::before{background:#a04020}
+.badge.poc{background:#ede8f5;color:#6b3fa0}.badge.poc::before{background:#6b3fa0}
+.qbadge{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:4px;font-weight:500}
+.qbadge.q2{background:#ddeaf8;color:#1a4fd6}.qbadge.q3{background:#e0f2ea;color:#1a7a4a}
+.qbadge.q4{background:#fef3e2;color:#c07a1a}.qbadge.q34{background:#ede8f5;color:#6b3fa0}
+.qbadge.tbd{background:var(--paper2);color:var(--muted)}
+
+/* ── CHARTS ── */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.chart-title{font-family:var(--mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.bar-chart{display:flex;flex-direction:column;gap:10px}
+.bar-row{display:flex;align-items:center;gap:10px}
+.bar-label{font-size:12px;color:var(--ink);min-width:90px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{flex:1;background:var(--paper2);border-radius:3px;height:8px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width 0.6s cubic-bezier(0.4,0,0.2,1)}
+.bar-val{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:55px;text-align:right}
+
+/* ── KANBAN ── */
+.kanban{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.kanban-col{background:var(--paper2);border-radius:var(--radius);padding:12px;min-height:300px}
+.kanban-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.kanban-title{font-family:var(--mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted)}
+.kanban-count{font-family:var(--mono);font-size:10px;background:white;color:var(--muted);padding:2px 7px;border-radius:10px}
+.kanban-card{background:white;border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px;cursor:pointer;transition:box-shadow 0.15s,transform 0.15s}
+.kanban-card:hover{box-shadow:0 2px 12px rgba(0,0,0,0.1);transform:translateY(-1px)}
+.kc-company{font-size:12px;font-weight:600;color:var(--ink);margin-bottom:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kc-project{font-size:11px;color:var(--muted);margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kc-value{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--accent)}
+.kc-am{font-size:10px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── MODAL ── */
+.modal-wrap{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-wrap.open{display:flex}
+.modal{background:white;border-radius:14px;width:520px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.2)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 0}
+.modal-title{font-family:var(--serif);font-size:22px}
+.modal-close{width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--muted)}
+.modal-close:hover{background:var(--paper2)}
+.modal-body{padding:20px 24px 24px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+.form-label{font-family:var(--mono);font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted)}
+.form-input,.form-select,.form-textarea{border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:13px;font-family:var(--sans);color:var(--ink);background:var(--paper);outline:none;transition:border-color 0.15s;width:100%}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--accent);background:white}
+.form-textarea{resize:vertical;min-height:60px}
+.form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border2)}
+.del-btn{background:#fde8e4;color:var(--accent2);border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:500;cursor:pointer;font-family:var(--sans)}
+.owner-info{background:var(--paper2);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted);grid-column:1/-1}
+
+/* ── MISC ── */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:white;padding:12px 18px;border-radius:10px;font-size:13px;z-index:999;transform:translateY(80px);opacity:0;transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1)}
+.toast.show{transform:translateY(0);opacity:1}
+.loader{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;animation:spin 0.7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-icon{font-size:36px;margin-bottom:12px}
+.row-count{font-family:var(--mono);font-size:11px;color:var(--muted)}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:rgba(0,0,0,0.15);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ LOGIN SCREEN ══════════════ -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">PipelineOS</div>
+    <div class="login-sub">SALES INTELLIGENCE · Q2 2026</div>
+    <button class="google-btn" onclick="loginWithGoogle()">
+      <svg class="google-icon" viewBox="0 0 24 24">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+      </svg>
+      Sign in with Google
+    </button>
+    <div class="login-note">เข้าสู่ระบบด้วย Google Account ของบริษัท<br>ข้อมูลของคุณจะถูกเก็บแยกตาม Account</div>
+  </div>
+</div>
+
+<!-- ══════════════ APP ══════════════ -->
+<div class="shell" id="appShell" style="display:none">
+  <aside class="sidebar">
+    <div class="sb-logo">
+      <div class="name">PipelineOS</div>
+      <div class="tag">SALES INTELLIGENCE</div>
+    </div>
+    <nav class="sb-nav">
+      <div class="sb-section">Workspace</div>
+      <div class="sb-item active" onclick="setPage('dashboard')"><span class="ico">◈</span> Dashboard</div>
+      <div class="sb-item" onclick="setPage('pipeline')"><span class="ico">≡</span> Pipeline</div>
+      <div class="sb-item" onclick="setPage('kanban')"><span class="ico">⊞</span> Kanban Board</div>
+      <div class="sb-section">Actions</div>
+      <div class="sb-item" onclick="openAdd()"><span class="ico">＋</span> Add Deal</div>
+      <div class="sb-item" onclick="loadDeals()"><span class="ico">↻</span> Refresh</div>
+      <div class="sb-item" onclick="exportCSV()"><span class="ico">↓</span> Export CSV</div>
+    </nav>
+    <div class="sb-footer">
+      <div class="sb-user">
+        <div class="sb-avatar" id="sbAvatar">?</div>
+        <div style="flex:1;min-width:0">
+          <div class="sb-uname" id="sbName">...</div>
+          <div class="sb-urole" id="sbRole">loading</div>
+        </div>
+      </div>
+      <div class="sb-logout" onclick="logout()">⎋ Sign out</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="page-title" id="pageTitle">Dashboard</div>
+        <div class="role-badge" id="roleBadge">AM</div>
+        <!-- Manager only toggle -->
+        <div class="view-toggle" id="managerToggle" style="display:none">
+          <span>ของฉัน</span>
+          <label class="toggle-sw">
+            <input type="checkbox" id="viewAll" onchange="toggleViewAll()">
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+          <span>ทั้งทีม</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="loadDeals()">↻ Refresh</button>
+        <button class="btn btn-primary btn-sm" onclick="openAdd()">＋ Add Deal</button>
+      </div>
+    </div>
+    <div class="content" id="mainContent"></div>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-wrap" id="modalWrap" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add Deal</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full owner-info" id="ownerInfo"></div>
+        <div class="form-group full"><label class="form-label">Company</label><input class="form-input" id="f-co" placeholder="e.g. supremecourt"></div>
+        <div class="form-group full"><label class="form-label">Project</label><input class="form-input" id="f-pr" placeholder="e.g. MA Firewall"></div>
+        <div class="form-group"><label class="form-label">Value (฿)</label><input class="form-input" id="f-v" type="number" placeholder="0"></div>
+        <div class="form-group"><label class="form-label">Quarter</label>
+          <select class="form-select" id="f-q">
+            <option value="Q2">Q2</option><option value="Q3">Q3</option>
+            <option value="Q3-Q4">Q3-Q4</option><option value="Q4">Q4</option><option value="TBD">TBD</option>
+          </select>
+        </div>
+        <div class="form-group full"><label class="form-label">Status</label>
+          <select class="form-select" id="f-s">
+            <option>รอวางบิล</option><option>รอ PO</option><option>เสนอราคา</option>
+            <option>Bidding ใหม่</option><option>รอขึ้น Bidding</option><option>ทำ RFP</option>
+            <option>Present รอ POC</option><option>POC</option>
+            <option>งบประมาณ 69</option><option>Budget</option>
+            <option>ต่อรองราคา</option><option>แก้ TOR</option>
+          </select>
+        </div>
+        <div class="form-group full"><label class="form-label">Remark</label><textarea class="form-textarea" id="f-r" placeholder="Additional notes..."></textarea></div>
+      </div>
+      <div class="form-actions">
+        <button class="del-btn" id="deleteBtn" style="display:none" onclick="deleteDeal()">Delete</button>
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="saveBtn" onclick="saveDeal()">Save Deal</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════
+//  CONFIG — ใส่ค่าจาก Supabase Dashboard ตรงนี้
+// ══════════════════════════════════════════════════
+const SUPABASE_URL  = 'https://vyxdqqptsfkmflyoaftl.supabase.co'
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5eGRxcXB0c2ZrbWZseW9hZnRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1NjgyMDEsImV4cCI6MjA5MjE0NDIwMX0.BKokf_Y7eYyqEONbP2nbBcPBUr7YGVNVBvAy3HrqxOw'
+
+// email ของ Manager (ใส่ทุกคน)
+const MANAGER_EMAILS = [
+  'nbteam9999@gmail.com',
+  'ganraya.op@gmail.com',
+]
+
+// AM name map (optional — ถ้าต้องการแสดงชื่อย่อสี)
+const AM_COLORS = [
+  '#1a4fd6','#1a7a4a','#c07a1a','#c0436a','#6b3fa0',
+  '#a04020','#0d7a8a','#5c5c5c','#c06010','#2a6a9a'
+]
+
+// ══════════════════════════════════════════════════
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON)
+
+// ── STATE ──────────────────────────────────────────
+let DEALS = []
+let currentUser = null
+let isManager = false
+let viewAll = false   // Manager toggle
+let filterQ = 'all'
+let filterStatus = 'all'
+let filterAM = 'all'
+let searchQ = ''
+let sortKey = 'value'
+let sortDir = -1
+let editingId = null
+let currentPage = 'dashboard'
+let amColorMap = {}
+let amIndex = 0
+
+// ── HELPERS ────────────────────────────────────────
+const fmt = v => '฿' + Math.round(v||0).toLocaleString()
+const fmtM = v => (v||0) >= 1e6 ? '฿' + ((v||0)/1e6).toFixed(1)+'M' : '฿' + ((v||0)/1e3).toFixed(0)+'K'
+const trunc = (s,n) => s&&s.length>n ? s.slice(0,n-1)+'…' : (s||'')
+
+function amColor(email) {
+  if (!amColorMap[email]) {
+    amColorMap[email] = AM_COLORS[amIndex % AM_COLORS.length]
+    amIndex++
+  }
+  return amColorMap[email]
+}
+
+function statusClass(r) {
+  if (!r) return 'quote'
+  if (r.includes('วางบิล')) return 'bill'
+  if (r.includes('PO')) return 'po'
+  if (r.includes('เสนอราคา')) return 'quote'
+  if (r.includes('Bidding')) return 'bid'
+  if (r.includes('งบประมาณ')||r.includes('Budget')) return 'budget'
+  if (r.includes('RFP')||r.includes('TOR')||r.includes('ต่อรอง')) return 'rfp'
+  if (r.includes('POC')||r.includes('Present')) return 'poc'
+  return 'quote'
+}
+function qClass(q) { return {Q2:'q2',Q3:'q3',Q4:'q4','Q3-Q4':'q34',TBD:'tbd'}[q]||'tbd' }
+function stageGroup(r) {
+  if (!r) return 'อื่นๆ'
+  if (r.includes('วางบิล')) return 'รอวางบิล'
+  if (r.includes('PO')) return 'รอ PO'
+  if (r.includes('เสนอราคา')) return 'เสนอราคา'
+  if (r.includes('Bidding')) return 'Bidding'
+  if (r.includes('งบประมาณ')||r.includes('Budget')) return 'Budget'
+  if (r.includes('RFP')||r.includes('TOR')||r.includes('ต่อรอง')) return 'RFP/TOR'
+  if (r.includes('POC')||r.includes('Present')) return 'POC/Present'
+  return 'อื่นๆ'
+}
+
+function getFiltered() {
+  return DEALS.filter(d => {
+    if (filterQ !== 'all' && d.quarter !== filterQ) return false
+    if (filterStatus !== 'all' && stageGroup(d.status) !== filterStatus) return false
+    if (filterAM !== 'all' && d.am_email !== filterAM) return false
+    if (searchQ) {
+      const q = searchQ.toLowerCase()
+      if (!d.company?.toLowerCase().includes(q) && !d.project?.toLowerCase().includes(q)) return false
+    }
+    return true
+  }).sort((a,b) => {
+    const va = a[sortKey], vb = b[sortKey]
+    if (typeof va === 'number') return sortDir * (va-vb)
+    return sortDir * String(va||'').localeCompare(String(vb||''))
+  })
+}
+
+// ── TOAST ──────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast')
+  t.textContent = msg
+  t.classList.add('show')
+  setTimeout(() => t.classList.remove('show'), 2800)
+}
+
+// ── AUTH ───────────────────────────────────────────
+async function loginWithGoogle() {
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.href }
+  })
+  if (error) showToast('✕ Login failed: ' + error.message)
+}
+
+async function logout() {
+  await sb.auth.signOut()
+  location.reload()
+}
+
+async function initAuth() {
+  const { data: { session } } = await sb.auth.getSession()
+  if (!session) {
+    document.getElementById('loginScreen').style.display = 'flex'
+    document.getElementById('appShell').style.display = 'none'
+    return false
+  }
+  currentUser = session.user
+  isManager = MANAGER_EMAILS.includes(currentUser.email)
+
+  // Update sidebar UI
+  const name = currentUser.user_metadata?.full_name || currentUser.email
+  const avatar = currentUser.user_metadata?.avatar_url
+  const sbAvatar = document.getElementById('sbAvatar')
+  if (avatar) sbAvatar.innerHTML = `<img src="${avatar}" alt="">`
+  else sbAvatar.textContent = name.charAt(0).toUpperCase()
+
+  document.getElementById('sbName').textContent = trunc(name, 18)
+  document.getElementById('sbRole').textContent = isManager ? 'Manager' : 'Account Manager'
+
+  const roleBadge = document.getElementById('roleBadge')
+  roleBadge.textContent = isManager ? 'Manager' : 'AM'
+  roleBadge.className = 'role-badge ' + (isManager ? 'manager' : 'am')
+
+  if (isManager) document.getElementById('managerToggle').style.display = 'flex'
+
+  document.getElementById('loginScreen').style.display = 'none'
+  document.getElementById('appShell').style.display = 'grid'
+  return true
+}
+
+// ── DATA ───────────────────────────────────────────
+async function loadDeals() {
+  let query = sb.from('deals').select('*').order('created_at', { ascending: false })
+
+  // AM sees own deals only (RLS handles this, but also filter client-side)
+  // Manager with viewAll=false sees own deals too
+  if (!isManager || !viewAll) {
+    query = query.eq('am_id', currentUser.id)
+  }
+
+  const { data, error } = await query
+  if (error) { showToast('✕ Load error: ' + error.message); return }
+  DEALS = (data || []).map(d => ({ ...d, value: Number(d.value)||0 }))
+  render()
+}
+
+async function insertDeal(deal) {
+  const { data, error } = await sb.from('deals').insert([deal]).select()
+  if (error) throw error
+  return data[0]
+}
+
+async function updateDealDB(id, deal) {
+  const { error } = await sb.from('deals').update(deal).eq('id', id)
+  if (error) throw error
+}
+
+async function deleteDealDB(id) {
+  const { error } = await sb.from('deals').delete().eq('id', id)
+  if (error) throw error
+}
+
+// ── NAV ────────────────────────────────────────────
+function setPage(p) {
+  currentPage = p
+  document.querySelectorAll('.sb-item').forEach(el => el.classList.remove('active'))
+  const map = { dashboard:0, pipeline:1, kanban:2 }
+  if (map[p] !== undefined) document.querySelectorAll('.sb-item')[map[p]].classList.add('active')
+  document.getElementById('pageTitle').textContent = { dashboard:'Dashboard', pipeline:'Pipeline', kanban:'Kanban Board' }[p]
+  render()
+}
+
+function toggleViewAll() {
+  viewAll = document.getElementById('viewAll').checked
+  filterAM = 'all'
+  loadDeals()
+}
+
+function render() {
+  const el = document.getElementById('mainContent')
+  if (currentPage === 'dashboard') el.innerHTML = renderDashboard()
+  else if (currentPage === 'pipeline') el.innerHTML = renderPipeline()
+  else if (currentPage === 'kanban') el.innerHTML = renderKanban()
+  setTimeout(animateBars, 60)
+}
+
+// ── DASHBOARD ──────────────────────────────────────
+function renderDashboard() {
+  const data = getFiltered()
+  if (data.length === 0) return `<div class="empty"><div class="empty-icon">◎</div><div style="font-size:15px;font-weight:500;margin-bottom:8px">ยังไม่มี Deal</div><div style="font-size:13px;margin-bottom:20px;color:var(--muted)">เริ่มต้นเพิ่ม deal แรกของคุณ</div><button class="btn btn-primary" onclick="openAdd()">＋ Add First Deal</button></div>`
+
+  const total = data.reduce((s,d)=>s+d.value,0)
+  const q2d = data.filter(d=>d.quarter==='Q2')
+  const bill = data.filter(d=>d.status?.includes('วางบิล')).reduce((s,d)=>s+d.value,0)
+  const po = data.filter(d=>d.status?.includes('PO'))
+  const tbd = data.filter(d=>d.quarter==='TBD').reduce((s,d)=>s+d.value,0)
+
+  const qs = ['Q2','Q3','Q3-Q4','Q4','TBD']
+  const qv = qs.map(q => data.filter(d=>d.quarter===q).reduce((s,d)=>s+d.value,0))
+  const qmax = Math.max(...qv, 1)
+  const qcols = ['#1a4fd6','#1a7a4a','#6b3fa0','#c07a1a','#7a7570']
+
+  const groups = {}
+  data.forEach(d => { const k = stageGroup(d.status); groups[k]=(groups[k]||0)+d.value })
+  const gkeys = Object.keys(groups).sort((a,b)=>groups[b]-groups[a])
+  const gcols = ['#1a7a4a','#c07a1a','#1a4fd6','#c0436a','#5c5c5c','#a04020','#6b3fa0']
+  const gtotal = Object.values(groups).reduce((s,v)=>s+v,1)
+
+  // Manager: AM leaderboard
+  let leaderboard = ''
+  if (isManager && viewAll) {
+    const byAM = {}
+    data.forEach(d => { const k = d.am_name||d.am_email||'Unknown'; byAM[k]=(byAM[k]||0)+d.value })
+    const sorted = Object.entries(byAM).sort((a,b)=>b[1]-a[1])
+    const maxAM = sorted[0]?.[1] || 1
+    leaderboard = `
+    <div class="chart-card" style="margin-bottom:20px">
+      <div class="chart-title">AM Leaderboard — Pipeline Value</div>
+      <div class="bar-chart">
+        ${sorted.map(([name,v],i)=>`
+        <div class="bar-row">
+          <div class="bar-label" title="${name}">${trunc(name.split(' ')[0],12)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:0%;background:${AM_COLORS[i%AM_COLORS.length]}" data-target="${(v/maxAM*100).toFixed(1)}"></div></div>
+          <div class="bar-val">${fmtM(v)}</div>
+        </div>`).join('')}
+      </div>
+    </div>`
+  }
+
+  return `
+  <div class="kpi-grid">
+    <div class="kpi-card blue"><div class="kpi-label">${viewAll?'Team':'My'} Pipeline</div><div class="kpi-value">${fmtM(total)}</div><div class="kpi-sub">${data.length} deals</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Q2 Target</div><div class="kpi-value">${fmtM(q2d.reduce((s,d)=>s+d.value,0))}</div><div class="kpi-sub">${q2d.length} deals</div></div>
+    <div class="kpi-card amber"><div class="kpi-label">รอวางบิล</div><div class="kpi-value">${fmtM(bill)}</div><div class="kpi-sub">พร้อมเก็บเงิน</div></div>
+    <div class="kpi-card red"><div class="kpi-label">รอ PO</div><div class="kpi-value">${fmtM(po.reduce((s,d)=>s+d.value,0))}</div><div class="kpi-sub">${po.length} deals</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">TBD</div><div class="kpi-value">${fmtM(tbd)}</div><div class="kpi-sub">ยังไม่ระบุ Q</div></div>
+  </div>
+  ${leaderboard}
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">มูลค่าตาม Quarter</div>
+      <div class="bar-chart">
+        ${qs.map((q,i)=>`<div class="bar-row"><div class="bar-label">${q}</div><div class="bar-track"><div class="bar-fill" style="width:0%;background:${qcols[i]}" data-target="${(qv[i]/qmax*100).toFixed(1)}"></div></div><div class="bar-val">${fmtM(qv[i])}</div></div>`).join('')}
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">สัดส่วนตามสถานะ</div>
+      <div class="bar-chart">
+        ${gkeys.map((k,i)=>`<div class="bar-row"><div class="bar-label">${k}</div><div class="bar-track"><div class="bar-fill" style="width:0%;background:${gcols[i%gcols.length]}" data-target="${(groups[k]/gtotal*100).toFixed(1)}"></div></div><div class="bar-val">${(groups[k]/gtotal*100).toFixed(0)}%</div></div>`).join('')}
+      </div>
+    </div>
+  </div>`
+}
+
+// ── PIPELINE TABLE ─────────────────────────────────
+function renderPipeline() {
+  const filtered = getFiltered()
+  const total = filtered.reduce((s,d)=>s+d.value,0)
+  const qs = ['Q2','Q3','Q3-Q4','Q4','TBD']
+  const statusGroups = [...new Set(DEALS.map(d=>stageGroup(d.status)))]
+  const ams = isManager && viewAll ? [...new Set(DEALS.map(d=>d.am_email).filter(Boolean))] : []
+
+  return `
+  ${isManager && viewAll && ams.length > 1 ? `
+  <div class="am-filter">
+    <span style="font-size:12px;color:var(--muted);margin-right:4px">AM:</span>
+    <button class="am-pill ${filterAM==='all'?'active':''}" onclick="setAMF('all')">ทั้งหมด</button>
+    ${ams.map(e=>`<button class="am-pill ${filterAM===e?'active':''}" onclick="setAMF('${e}')" style="${filterAM===e?'':'border-left:3px solid '+amColor(e)}">${trunc(DEALS.find(d=>d.am_email===e)?.am_name||e,16)}</button>`).join('')}
+  </div>` : ''}
+  <div class="tabs">
+    <div class="tab ${filterQ==='all'?'active':''}" onclick="setQF('all')">ทั้งหมด (${DEALS.length})</div>
+    ${qs.map(q=>`<div class="tab ${filterQ===q?'active':''}" onclick="setQF('${q}')">${q} (${DEALS.filter(d=>d.quarter===q).length})</div>`).join('')}
+  </div>
+  <div class="toolbar">
+    <div class="filter-group">
+      <button class="filter-pill ${filterStatus==='all'?'active':''}" onclick="setSF('all')">All</button>
+      ${statusGroups.map(s=>`<button class="filter-pill ${filterStatus===s?'active':''}" onclick="setSF('${s}')">${s}</button>`).join('')}
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="row-count">${filtered.length} deals · ${fmtM(total)}</div>
+      <div class="search-box"><span style="color:var(--muted)">⌕</span><input placeholder="Search…" value="${searchQ}" oninput="setSQ(this.value)"></div>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="deal-table">
+      <thead><tr>
+        <th onclick="setSort('company')">Company / Project ${sortKey==='company'?sortDir>0?'↑':'↓':''}</th>
+        ${isManager&&viewAll?'<th>AM</th>':''}
+        <th onclick="setSort('value')" style="text-align:right">Value ${sortKey==='value'?sortDir>0?'↑':'↓':''}</th>
+        <th>Status</th><th>Quarter</th>
+      </tr></thead>
+      <tbody>
+        ${filtered.length===0?`<tr><td colspan="5" style="text-align:center;padding:40px;color:var(--muted)">ไม่พบข้อมูล</td></tr>`:
+          filtered.map(d=>`
+          <tr onclick="openEdit('${d.id}')">
+            <td><div class="company-name">${trunc(d.company,34)}</div><div class="project-name">${trunc(d.project,38)}</div></td>
+            ${isManager&&viewAll?`<td><div class="am-chip"><div class="am-dot" style="background:${amColor(d.am_email)}"></div>${trunc(d.am_name?.split(' ')[0]||d.am_email||'',14)}</div></td>`:''}
+            <td class="num">${fmt(d.value)}</td>
+            <td><span class="badge ${statusClass(d.status)}">${d.status||''}</span></td>
+            <td><span class="qbadge ${qClass(d.quarter)}">${d.quarter||'TBD'}</span></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`
+}
+
+// ── KANBAN ─────────────────────────────────────────
+function renderKanban() {
+  const stages = ['รอวางบิล','รอ PO','เสนอราคา','Bidding','Budget/TBD']
+  const stageMap = d => {
+    const g = stageGroup(d.status)
+    if (g==='รอวางบิล') return 'รอวางบิล'
+    if (g==='รอ PO') return 'รอ PO'
+    if (g==='เสนอราคา') return 'เสนอราคา'
+    if (['Bidding','RFP/TOR','POC/Present'].includes(g)) return 'Bidding'
+    return 'Budget/TBD'
+  }
+  const cols={'รอวางบิล':'#1a7a4a','รอ PO':'#c07a1a','เสนอราคา':'#1a4fd6','Bidding':'#c0436a','Budget/TBD':'#5c5c5c'}
+  const filtered = getFiltered()
+  return `<div class="kanban">
+    ${stages.map(stage=>{
+      const deals = filtered.filter(d=>stageMap(d)===stage).sort((a,b)=>b.value-a.value)
+      const stageTotal = deals.reduce((s,d)=>s+d.value,0)
+      return `<div class="kanban-col">
+        <div class="kanban-header">
+          <div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <div style="width:7px;height:7px;border-radius:50%;background:${cols[stage]}"></div>
+              <div class="kanban-title">${stage}</div>
+            </div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--muted);padding-left:13px;margin-top:2px">${fmtM(stageTotal)}</div>
+          </div>
+          <div class="kanban-count">${deals.length}</div>
+        </div>
+        ${deals.map(d=>`<div class="kanban-card" onclick="openEdit('${d.id}')">
+          <div class="kc-company">${trunc(d.company,22)}</div>
+          <div class="kc-project">${trunc(d.project,24)}</div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div class="kc-value">${fmtM(d.value)}</div>
+            <span class="qbadge ${qClass(d.quarter)}" style="font-size:9px">${d.quarter}</span>
+          </div>
+          ${isManager&&viewAll?`<div class="kc-am"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${amColor(d.am_email)};margin-right:4px"></span>${trunc(d.am_name?.split(' ')[0]||'',14)}</div>`:''}
+        </div>`).join('')}
+      </div>`
+    }).join('')}
+  </div>`
+}
+
+// ── ANIMATE ────────────────────────────────────────
+function animateBars() {
+  document.querySelectorAll('[data-target]').forEach(el => {
+    requestAnimationFrame(() => el.style.width = el.getAttribute('data-target')+'%')
+  })
+}
+
+// ── FILTERS ────────────────────────────────────────
+function setQF(q) { filterQ=q; render() }
+function setSF(s) { filterStatus=s; render() }
+function setAMF(a) { filterAM=a; render() }
+function setSQ(v) { searchQ=v; render() }
+function setSort(k) { if(sortKey===k) sortDir*=-1; else{sortKey=k;sortDir=-1}; render() }
+
+// ── MODAL ──────────────────────────────────────────
+function openAdd() {
+  editingId = null
+  document.getElementById('modalTitle').textContent = 'Add New Deal'
+  document.getElementById('deleteBtn').style.display = 'none'
+  document.getElementById('ownerInfo').innerHTML = `Owner: <strong>${currentUser.user_metadata?.full_name || currentUser.email}</strong>`
+  ;['f-co','f-pr','f-r'].forEach(id => document.getElementById(id).value='')
+  document.getElementById('f-v').value=''
+  document.getElementById('f-q').value='Q2'
+  document.getElementById('f-s').value='เสนอราคา'
+  document.getElementById('modalWrap').classList.add('open')
+  setTimeout(()=>document.getElementById('f-co').focus(),100)
+}
+
+function openEdit(id) {
+  const d = DEALS.find(x=>String(x.id)===String(id))
+  if (!d) return
+  // AM can only edit own deals
+  if (!isManager && d.am_id !== currentUser.id) { showToast('⚠ ไม่สามารถแก้ไข deal ของคนอื่น'); return }
+  editingId = id
+  document.getElementById('modalTitle').textContent = 'Edit Deal'
+  document.getElementById('deleteBtn').style.display = 'block'
+  document.getElementById('ownerInfo').innerHTML = `Owner: <strong>${d.am_name||d.am_email||'Unknown'}</strong>`
+  document.getElementById('f-co').value=d.company||''
+  document.getElementById('f-pr').value=d.project||''
+  document.getElementById('f-v').value=d.value||''
+  document.getElementById('f-q').value=d.quarter||'TBD'
+  document.getElementById('f-s').value=d.status||'เสนอราคา'
+  document.getElementById('f-r').value=d.remark||''
+  document.getElementById('modalWrap').classList.add('open')
+}
+
+function closeModal() { document.getElementById('modalWrap').classList.remove('open') }
+function closeModalOutside(e) { if(e.target===document.getElementById('modalWrap')) closeModal() }
+
+async function saveDeal() {
+  const co = document.getElementById('f-co').value.trim()
+  const pr = document.getElementById('f-pr').value.trim()
+  const v  = parseFloat(document.getElementById('f-v').value)
+  const q  = document.getElementById('f-q').value
+  const s  = document.getElementById('f-s').value
+  const r  = document.getElementById('f-r').value.trim()
+  if (!co||!pr||isNaN(v)) { showToast('⚠ กรุณากรอกข้อมูลให้ครบ'); return }
+
+  const btn = document.getElementById('saveBtn')
+  btn.disabled=true; btn.innerHTML='<span class="loader"></span> Saving…'
+
+  try {
+    if (editingId) {
+      await updateDealDB(editingId, { company:co, project:pr, value:v, status:s, quarter:q, remark:r })
+      showToast('✓ อัปเดตดีลเรียบร้อย')
+    } else {
+      await insertDeal({
+        am_id: currentUser.id,
+        am_name: currentUser.user_metadata?.full_name || currentUser.email,
+        am_email: currentUser.email,
+        company:co, project:pr, value:v, status:s, quarter:q, remark:r
+      })
+      showToast('✓ เพิ่มดีลใหม่เรียบร้อย')
+    }
+    closeModal()
+    await loadDeals()
+  } catch(err) {
+    showToast('✕ '+err.message)
+  } finally {
+    btn.disabled=false; btn.innerHTML='Save Deal'
+  }
+}
+
+async function deleteDeal() {
+  if (!editingId) return
+  const d = DEALS.find(x=>String(x.id)===String(editingId))
+  if (!isManager && d?.am_id!==currentUser.id) { showToast('⚠ ลบ deal ของคนอื่นไม่ได้'); return }
+  if (!confirm('ลบดีลนี้?')) return
+  try {
+    await deleteDealDB(editingId)
+    showToast('✕ ลบดีลเรียบร้อย')
+    closeModal()
+    await loadDeals()
+  } catch(err) { showToast('✕ '+err.message) }
+}
+
+// ── EXPORT ─────────────────────────────────────────
+function exportCSV() {
+  const data = getFiltered()
+  const rows = [['Company','Project','Value','Status','Quarter','AM','Remark']]
+  data.forEach(d=>rows.push([d.company,d.project,d.value,d.status,d.quarter,d.am_name||d.am_email,d.remark||'']))
+  const csv = rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n')
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}))
+  a.download='Pipeline_Export.csv'; a.click()
+  showToast('↓ Export สำเร็จ')
+}
+
+// ── KEYBOARD ───────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') closeModal()
+  if ((e.metaKey||e.ctrlKey)&&e.key==='k') { openAdd(); e.preventDefault() }
+})
+
+// ── INIT ───────────────────────────────────────────
+;(async () => {
+  const ok = await initAuth()
+  if (ok) {
+    await loadDeals()
+    // Listen for real-time changes
+    sb.channel('deals-changes')
+      .on('postgres_changes', { event:'*', schema:'public', table:'deals' }, () => loadDeals())
+      .subscribe()
+  }
+})()
+</script>
+</body>
+</html>
